@@ -1,0 +1,7 @@
+{
+  "name": "Remix: BovineTrack Pro",
+  "description": "Application complète de gestion de troupeau bovin multilingue (Français/Arabe) avec suivi de santé, croissance, dépenses et assistant IA.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

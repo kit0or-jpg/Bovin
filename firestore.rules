@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - id: string (required)
+    //   - username: string (required)
+    //   - password: string (required)
+    //   - role: string (required, enum: ADMIN, WORKER)
+    //   - name: string (required)
+    //   - permissions: map (required)
+    //
+    // Collection: cows
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - tagNumber: string (required)
+    //   - birthDate: string (required)
+    //   - status: string (required, enum: active, sold, sick, deceased)
+    //   - currentWeight: number (required)
+    //   ... other optional fields
+    //
+    // Collection: expenses
+    // Fields:
+    //   - id: string (required)
+    //   - date: string (required)
+    //   - category: string (required, enum: feed, medical, transport, maintenance, other)
+    //   - amount: number (required)
+    //   - description: string (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+         (request.auth.token.email.matches("(?i)kit0or@gmail.com") && request.auth.token.email_verified == true));
+    }
+
+    function isApproved() {
+      return isAuthenticated() && 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true ||
+         (request.auth.token.email.matches("(?i)kit0or@gmail.com") && request.auth.token.email_verified == true));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isAdmin() || isOwner(userId)) && hasRequiredFields(['id', 'username', 'password', 'role', 'name', 'permissions', 'approved']);
+      allow update: if (isAdmin() || isOwner(userId)) && hasRequiredFields(['id', 'username', 'password', 'role', 'name', 'permissions', 'approved']);
+      allow delete: if isAdmin();
+    }
+
+    match /cows/{cowId} {
+      allow read: if isApproved();
+      allow create: if isApproved() && hasRequiredFields(['id', 'name', 'tagNumber', 'birthDate', 'status', 'currentWeight']);
+      allow update: if isApproved() && hasRequiredFields(['id', 'name', 'tagNumber', 'birthDate', 'status', 'currentWeight']);
+      allow delete: if isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isApproved();
+      allow create: if isApproved() && hasRequiredFields(['id', 'date', 'category', 'amount', 'description']);
+      allow update: if isApproved() && hasRequiredFields(['id', 'date', 'category', 'amount', 'description']);
+      allow delete: if isAdmin();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

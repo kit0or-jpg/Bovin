@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Application user with role and permissions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "WORKER"] },
+        "name": { "type": "string" },
+        "permissions": {
+          "type": "object",
+          "properties": {
+            "canManageCattle": { "type": "boolean" },
+            "canManageHealth": { "type": "boolean" },
+            "canManageExpenses": { "type": "boolean" }
+          }
+        }
+      },
+      "required": ["id", "username", "password", "role", "name", "permissions"]
+    },
+    "Cow": {
+      "title": "Cow",
+      "description": "Bovine animal in the herd",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "tagNumber": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "purchaseWeight": { "type": "number" },
+        "breed": { "type": "string" },
+        "origin": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "sold", "sick", "deceased"] },
+        "currentWeight": { "type": "number" },
+        "weightHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string" },
+              "weight": { "type": "number" }
+            }
+          }
+        },
+        "medicalHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "date": { "type": "string" },
+              "type": { "type": "string", "enum": ["vaccine", "treatment", "illness", "checkup"] },
+              "description": { "type": "string" },
+              "cost": { "type": "number" },
+              "veterinarian": { "type": "string" },
+              "nextDueDate": { "type": "string" }
+            }
+          }
+        },
+        "notes": { "type": "string" },
+        "image": { "type": "string" }
+      },
+      "required": ["id", "name", "tagNumber", "birthDate", "status", "currentWeight"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Financial expense record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "category": { "type": "string", "enum": ["feed", "medical", "transport", "maintenance", "other"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "date", "category", "amount", "description"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "Collection of application users"
+    },
+    "cows": {
+      "schema": "Cow",
+      "description": "Collection of cattle records"
+    },
+    "expenses": {
+      "schema": "Expense",
+      "description": "Collection of expense records"
+    }
+  }
+}
